@@ -1,0 +1,36 @@
+@host = http://localhost:5002
+@userId = 00000000-0000-0000-0000-000000000001
+@courseId = 00000000-0000-0000-0000-000000000002
+
+### Create user (use returned id as @userId)
+POST {{host}}/api/users
+Content-Type: application/json
+
+{
+  "email": "you@example.com",
+  "fullName": "Your Name"
+}
+
+### Create course (use returned id as @courseId)
+POST {{host}}/api/courses
+Content-Type: application/json
+
+{
+  "title": "Sample course",
+  "price": 49.99
+}
+
+### List audit logs
+GET {{host}}/api/auditlogs?take=20
+Accept: application/json
+
+### Enroll (replace @userId / @courseId with real GUIDs from POST responses)
+POST {{host}}/api/enrollments
+Content-Type: application/json
+
+{
+  "userId": "{{userId}}",
+  "courseId": "{{courseId}}"
+}
+
+###

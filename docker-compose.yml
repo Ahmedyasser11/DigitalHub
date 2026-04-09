@@ -1,0 +1,162 @@
+services:
+
+  postgres:
+
+    image: postgres:16-alpine
+
+    hostname: postgres
+
+    environment:
+
+      POSTGRES_USER: postgres
+
+      POSTGRES_PASSWORD: postgres
+
+      POSTGRES_DB: digitalhub
+
+    volumes:
+
+      - postgres_data:/var/lib/postgresql/data
+
+    ports:
+
+      - "5432:5432"
+
+    healthcheck:
+
+      test: ["CMD-SHELL", "pg_isready -U postgres -d digitalhub"]
+
+      interval: 5s
+
+      timeout: 5s
+
+      retries: 10
+
+
+
+  rabbitmq:
+
+    image: rabbitmq:3.13-management-alpine
+
+    hostname: rabbitmq
+
+    ports:
+
+      - "5672:5672"
+
+      - "15672:15672"
+
+    environment:
+
+      RABBITMQ_DEFAULT_USER: guest
+
+      RABBITMQ_DEFAULT_PASS: guest
+
+    healthcheck:
+
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+
+      interval: 10s
+
+      timeout: 5s
+
+      retries: 5
+
+
+
+  elasticsearch:
+
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+
+    hostname: elasticsearch
+
+    environment:
+
+      - discovery.type=single-node
+
+      - xpack.security.enabled=false
+
+      - bootstrap.memory_lock=false
+
+      - "ES_JAVA_OPTS=-Xms256m -Xmx256m"
+
+    ports:
+
+      - "9200:9200"
+
+    healthcheck:
+
+      test: ["CMD-SHELL", "curl -s http://localhost:9200 >/dev/null || exit 1"]
+
+      interval: 10s
+
+      timeout: 10s
+
+      retries: 30
+
+
+
+  kibana:
+
+    image: docker.elastic.co/kibana/kibana:8.17.0
+
+    hostname: kibana
+
+    ports:
+
+      - "5601:5601"
+
+    environment:
+
+      ELASTICSEARCH_HOSTS: '["http://elasticsearch:9200"]'
+
+      SERVER_HOST: "0.0.0.0"
+
+    depends_on:
+
+      elasticsearch:
+
+        condition: service_healthy
+
+
+
+  api:
+
+    build:
+
+      context: .
+
+      dockerfile: Dockerfile
+
+    hostname: digitalhub-api
+
+    ports:
+
+      - "5002:8080"
+
+    environment:
+
+      ASPNETCORE_ENVIRONMENT: Docker
+
+      ConnectionStrings__DefaultConnection: "${SQL_CONNECTION_STRING:-Host=postgres;Port=5432;Database=digitalhub;Username=postgres;Password=postgres}"
+
+    depends_on:
+
+      postgres:
+
+        condition: service_healthy
+
+      rabbitmq:
+
+        condition: service_healthy
+
+      elasticsearch:
+
+        condition: service_healthy
+
+
+
+volumes:
+
+  postgres_data:
+
